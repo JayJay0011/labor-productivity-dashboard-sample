@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Labor Productivity Tracker - Google Sheets Dashboard Preview</title>
+    <style>
+      :root {
+        --bg: #f6f8f7;
+        --panel: #ffffff;
+        --panel-soft: #eef5f3;
+        --text: #17201d;
+        --muted: #65716d;
+        --line: #dce5e1;
+        --teal: #117c72;
+        --teal-dark: #0c5f58;
+        --teal-soft: #dff1ee;
+        --amber: #bd7a1a;
+        --amber-soft: #fff3dc;
+        --red: #b44c43;
+        --red-soft: #fbe8e6;
+        --green: #177245;
+        --green-soft: #e5f4ec;
+        --shadow: 0 18px 45px rgba(23, 32, 29, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .app {
+        min-height: 100vh;
+        padding: 28px;
+      }
+
+      .shell {
+        max-width: 1240px;
+        margin: 0 auto;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: flex-start;
+        margin-bottom: 22px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 44px);
+        line-height: 1.05;
+        letter-spacing: 0;
+      }
+
+      .intro {
+        max-width: 650px;
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .header-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      .date-chip,
+      .sheet-chip {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 8px;
+        padding: 9px 12px;
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .sheet-chip {
+        color: var(--teal-dark);
+        background: var(--teal-soft);
+        border-color: #c3e3de;
+        font-weight: 700;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      .controls {
+        padding: 20px;
+        position: sticky;
+        top: 16px;
+      }
+
+      .panel-title {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 16px;
+      }
+
+      h2,
+      h3 {
+        margin: 0;
+        letter-spacing: 0;
+      }
+
+      h2 {
+        font-size: 18px;
+      }
+
+      h3 {
+        font-size: 15px;
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: var(--green);
+        box-shadow: 0 0 0 5px var(--green-soft);
+        flex: 0 0 auto;
+      }
+
+      .field {
+        display: grid;
+        gap: 7px;
+        margin-bottom: 14px;
+      }
+
+      label {
+        color: #34413d;
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      input,
+      select {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 11px 12px;
+        background: #fbfcfc;
+        color: var(--text);
+        outline: none;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--teal);
+        box-shadow: 0 0 0 3px rgba(17, 124, 114, 0.14);
+      }
+
+      .row-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .action-row {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .btn {
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 11px 13px;
+        cursor: pointer;
+        font-weight: 800;
+        font-size: 13px;
+        transition:
+          transform 160ms ease,
+          box-shadow 160ms ease,
+          background 160ms ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: var(--teal);
+        color: #fff;
+        flex: 1;
+        box-shadow: 0 12px 22px rgba(17, 124, 114, 0.18);
+      }
+
+      .btn-secondary {
+        background: #fff;
+        color: var(--teal-dark);
+        border-color: var(--line);
+      }
+
+      .note {
+        margin-top: 18px;
+        padding: 14px;
+        background: var(--panel-soft);
+        border: 1px solid #d8e9e4;
+        border-radius: 8px;
+        color: #40504c;
+        font-size: 13px;
+      }
+
+      .dashboard {
+        display: grid;
+        gap: 18px;
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .kpi {
+        padding: 18px;
+      }
+
+      .kpi span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .kpi strong {
+        display: block;
+        margin-top: 10px;
+        font-size: clamp(24px, 3.5vw, 34px);
+        line-height: 1;
+      }
+
+      .kpi small {
+        display: block;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 18px;
+      }
+
+      .chart-panel,
+      .table-panel,
+      .insight-panel {
+        padding: 20px;
+      }
+
+      .chart-wrap {
+        margin-top: 18px;
+        display: grid;
+        gap: 16px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 92px 1fr 74px;
+        gap: 12px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .bar-track {
+        height: 34px;
+        border-radius: 8px;
+        background: #edf2f0;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .bar {
+        height: 100%;
+        width: 0%;
+        border-radius: 8px;
+        transition: width 260ms ease;
+      }
+
+      .bar.expected {
+        background: #97c9c3;
+      }
+
+      .bar.actual {
+        background: var(--teal);
+      }
+
+      .bar.projected {
+        background: var(--amber);
+      }
+
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .summary-strip div {
+        background: #fbfcfc;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 11px;
+      }
+
+      .summary-strip span {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .summary-strip strong {
+        display: block;
+        margin-top: 4px;
+        font-size: 17px;
+      }
+
+      .efficiency-card {
+        padding: 18px;
+        min-height: 100%;
+        display: grid;
+        gap: 16px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        gap: 8px;
+        border-radius: 999px;
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 900;
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .badge.warning {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .badge.danger {
+        background: var(--red-soft);
+        color: var(--red);
+      }
+
+      .recommendation {
+        border-left: 4px solid var(--teal);
+        padding-left: 12px;
+        color: #374641;
+        font-size: 14px;
+      }
+
+      .work-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 14px;
+        font-size: 14px;
+      }
+
+      .work-table th,
+      .work-table td {
+        border-bottom: 1px solid var(--line);
+        padding: 12px 8px;
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      .work-table th {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .progress {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: #edf2f0;
+        overflow: hidden;
+      }
+
+      .progress span {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        background: var(--teal);
+      }
+
+      .status-text {
+        font-weight: 800;
+      }
+
+      .status-text.good {
+        color: var(--green);
+      }
+
+      .status-text.watch {
+        color: var(--amber);
+      }
+
+      .status-text.risk {
+        color: var(--red);
+      }
+
+      .implementation {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+        margin-top: 14px;
+      }
+
+      .implementation div {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 14px;
+        background: #fbfcfc;
+      }
+
+      .implementation strong {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 5px;
+      }
+
+      .implementation span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      @media (max-width: 980px) {
+        .grid,
+        .split {
+          grid-template-columns: 1fr;
+        }
+
+        .controls {
+          position: static;
+        }
+
+        .kpis {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 640px) {
+        .app {
+          padding: 16px;
+        }
+
+        header,
+        .header-actions,
+        .action-row {
+          display: grid;
+          justify-content: stretch;
+        }
+
+        .kpis,
+        .row-fields,
+        .summary-strip,
+        .implementation {
+          grid-template-columns: 1fr;
+        }
+
+        .bar-row {
+          grid-template-columns: 1fr;
+          gap: 7px;
+        }
+
+        .work-table {
+          min-width: 650px;
+        }
+
+        .table-scroll {
+          overflow-x: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <div class="shell">
+        <header>
+          <div>
+            <h1>Labor Productivity Tracker</h1>
+            <p class="intro">
+              Interactive preview for a Google Sheets dashboard that compares
+              expected production against actual output using staff count and
+              elapsed time.
+            </p>
+          </div>
+          <div class="header-actions" aria-label="Dashboard context">
+            <span class="sheet-chip">Google Sheets build preview</span>
+            <span class="date-chip" id="todayLabel">Today</span>
+          </div>
+        </header>
+
+        <section class="grid" aria-label="Labor productivity dashboard">
+          <aside class="panel controls">
+            <div class="panel-title">
+              <h2>Shift Inputs</h2>
+              <span class="status-dot" aria-hidden="true"></span>
+            </div>
+
+            <div class="field">
+              <label for="department">Work area</label>
+              <select id="department">
+                <option value="Assembly">Assembly</option>
+                <option value="Packaging">Packaging</option>
+                <option value="Quality Check">Quality Check</option>
+                <option value="Shipping">Shipping</option>
+              </select>
+            </div>
+
+            <div class="row-fields">
+              <div class="field">
+                <label for="expectedRate">Expected units/hour</label>
+                <input id="expectedRate" type="number" min="1" value="46" />
+              </div>
+              <div class="field">
+                <label for="actualUnits">Actual units completed</label>
+                <input id="actualUnits" type="number" min="0" value="820" />
+              </div>
+            </div>
+
+            <div class="row-fields">
+              <div class="field">
+                <label for="staffCount">Staff count</label>
+                <input id="staffCount" type="number" min="1" value="5" />
+              </div>
+              <div class="field">
+                <label for="hoursElapsed">Hours elapsed</label>
+                <input
+                  id="hoursElapsed"
+                  type="number"
+                  min="0.25"
+                  step="0.25"
+                  value="4"
+                />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="shiftLength">Full shift length</label>
+              <input
+                id="shiftLength"
+                type="number"
+                min="1"
+                step="0.5"
+                value="8"
+              />
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn-primary" id="applyBtn" type="button">
+                Recalculate
+              </button>
+              <button class="btn btn-secondary" id="resetBtn" type="button">
+                Reset
+              </button>
+            </div>
+
+            <p class="note">
+              In the final Google Sheets version, these inputs would live in
+              editable cells or a simple entry tab. The formulas and status
+              rules would update the dashboard automatically.
+            </p>
+          </aside>
+
+          <div class="dashboard">
+            <section class="kpis" aria-label="Productivity KPIs">
+              <article class="panel kpi">
+                <span>Productivity rate</span>
+                <strong id="productivityRate">89%</strong>
+                <small id="productivityNote">Actual vs expected so far</small>
+              </article>
+              <article class="panel kpi">
+                <span>Variance</span>
+                <strong id="variance">-100</strong>
+                <small>Units against current target</small>
+              </article>
+              <article class="panel kpi">
+                <span>Output per staff</span>
+                <strong id="perStaff">164</strong>
+                <small>Units completed per person</small>
+              </article>
+              <article class="panel kpi">
+                <span>Projected day-end</span>
+                <strong id="projected">1,640</strong>
+                <small>Based on current pace</small>
+              </article>
+            </section>
+
+            <section class="split">
+              <article class="panel chart-panel">
+                <div class="panel-title">
+                  <h2>Expected vs Actual Output</h2>
+                  <span class="badge" id="departmentBadge">Assembly</span>
+                </div>
+
+                <div class="chart-wrap" aria-label="Production comparison">
+                  <div class="bar-row">
+                    <strong>Expected</strong>
+                    <div class="bar-track">
+                      <div class="bar expected" id="expectedBar"></div>
+                    </div>
+                    <span id="expectedValue">920 units</span>
+                  </div>
+                  <div class="bar-row">
+                    <strong>Actual</strong>
+                    <div class="bar-track">
+                      <div class="bar actual" id="actualBar"></div>
+                    </div>
+                    <span id="actualValue">820 units</span>
+                  </div>
+                  <div class="bar-row">
+                    <strong>Projected</strong>
+                    <div class="bar-track">
+                      <div class="bar projected" id="projectedBar"></div>
+                    </div>
+                    <span id="projectedValue">1,640 units</span>
+                  </div>
+                </div>
+
+                <div class="summary-strip">
+                  <div>
+                    <span>Expected formula</span>
+                    <strong id="formulaText">46 x 5 x 4</strong>
+                  </div>
+                  <div>
+                    <span>Current pace</span>
+                    <strong id="paceText">205/hr</strong>
+                  </div>
+                  <div>
+                    <span>Required pace</span>
+                    <strong id="requiredText">230/hr</strong>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel efficiency-card">
+                <div>
+                  <h2>Efficiency Signal</h2>
+                  <p class="intro" id="efficiencyCopy">
+                    Output is slightly below the current target. Check staffing,
+                    bottlenecks, or delayed service starts.
+                  </p>
+                </div>
+                <span class="badge warning" id="efficiencyBadge">
+                  Needs attention
+                </span>
+                <p class="recommendation" id="recommendation">
+                  Recommended action: review the slowest work area before the
+                  next reporting checkpoint.
+                </p>
+              </article>
+            </section>
+
+            <section class="panel table-panel">
+              <div class="panel-title">
+                <h2>Work Area Snapshot</h2>
+                <span class="date-chip">Conditional formatting preview</span>
+              </div>
+              <div class="table-scroll">
+                <table class="work-table">
+                  <thead>
+                    <tr>
+                      <th>Area</th>
+                      <th>Expected</th>
+                      <th>Actual</th>
+                      <th>Efficiency</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="areaRows"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="panel insight-panel">
+              <h2>How this would translate into Google Sheets</h2>
+              <div class="implementation">
+                <div>
+                  <strong>Formula-driven KPIs</strong>
+                  <span>
+                    Expected output, variance, productivity %, and projections
+                    can update from live sheet inputs.
+                  </span>
+                </div>
+                <div>
+                  <strong>Visual dashboard tab</strong>
+                  <span>
+                    Charts, status colors, and summary tables can be built
+                    directly inside Google Sheets.
+                  </span>
+                </div>
+                <div>
+                  <strong>Apps Script automation</strong>
+                  <span>
+                    Optional alerts, daily snapshots, reset buttons, and report
+                    emails can be automated if needed.
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const defaults = {
+        department: "Assembly",
+        expectedRate: 46,
+        actualUnits: 820,
+        staffCount: 5,
+        hoursElapsed: 4,
+        shiftLength: 8,
+      };
+
+      const elements = {
+        department: document.querySelector("#department"),
+        expectedRate: document.querySelector("#expectedRate"),
+        actualUnits: document.querySelector("#actualUnits"),
+        staffCount: document.querySelector("#staffCount"),
+        hoursElapsed: document.querySelector("#hoursElapsed"),
+        shiftLength: document.querySelector("#shiftLength"),
+        productivityRate: document.querySelector("#productivityRate"),
+        productivityNote: document.querySelector("#productivityNote"),
+        variance: document.querySelector("#variance"),
+        perStaff: document.querySelector("#perStaff"),
+        projected: document.querySelector("#projected"),
+        departmentBadge: document.querySelector("#departmentBadge"),
+        expectedBar: document.querySelector("#expectedBar"),
+        actualBar: document.querySelector("#actualBar"),
+        projectedBar: document.querySelector("#projectedBar"),
+        expectedValue: document.querySelector("#expectedValue"),
+        actualValue: document.querySelector("#actualValue"),
+        projectedValue: document.querySelector("#projectedValue"),
+        formulaText: document.querySelector("#formulaText"),
+        paceText: document.querySelector("#paceText"),
+        requiredText: document.querySelector("#requiredText"),
+        efficiencyCopy: document.querySelector("#efficiencyCopy"),
+        efficiencyBadge: document.querySelector("#efficiencyBadge"),
+        recommendation: document.querySelector("#recommendation"),
+        areaRows: document.querySelector("#areaRows"),
+        applyBtn: document.querySelector("#applyBtn"),
+        resetBtn: document.querySelector("#resetBtn"),
+        todayLabel: document.querySelector("#todayLabel"),
+      };
+
+      const formatNumber = (value) =>
+        Math.round(value).toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+      const getInputs = () => ({
+        department: elements.department.value,
+        expectedRate: Number(elements.expectedRate.value) || 0,
+        actualUnits: Number(elements.actualUnits.value) || 0,
+        staffCount: Number(elements.staffCount.value) || 1,
+        hoursElapsed: Number(elements.hoursElapsed.value) || 1,
+        shiftLength: Number(elements.shiftLength.value) || 8,
+      });
+
+      const classify = (rate) => {
+        if (rate >= 100) {
+          return {
+            label: "On target",
+            tone: "good",
+            copy:
+              "Output is meeting or beating the current target. Keep monitoring for consistency through the shift.",
+            recommendation:
+              "Recommended action: keep the current staffing plan and capture the pace as a benchmark.",
+          };
+        }
+
+        if (rate >= 85) {
+          return {
+            label: "Needs attention",
+            tone: "watch",
+            copy:
+              "Output is slightly below the current target. Check staffing, bottlenecks, or delayed service starts.",
+            recommendation:
+              "Recommended action: review the slowest work area before the next reporting checkpoint.",
+          };
+        }
+
+        return {
+          label: "Behind target",
+          tone: "risk",
+          copy:
+            "Output is materially behind the expected pace. Escalate the bottleneck before the variance grows.",
+          recommendation:
+            "Recommended action: adjust labor allocation or reset expectations for the remaining shift.",
+        };
+      };
+
+      const buildRows = (baseExpected, baseActual) => {
+        const rows = [
+          ["Assembly", 1, 1],
+          ["Packaging", 0.74, 0.82],
+          ["Quality Check", 0.52, 0.48],
+          ["Shipping", 0.39, 0.35],
+        ];
+
+        elements.areaRows.innerHTML = rows
+          .map(([area, expectedFactor, actualFactor]) => {
+            const expected = Math.round(baseExpected * expectedFactor);
+            const actual = Math.round(baseActual * actualFactor);
+            const rate = expected > 0 ? Math.round((actual / expected) * 100) : 0;
+            const tone = rate >= 100 ? "good" : rate >= 85 ? "watch" : "risk";
+            const label =
+              tone === "good"
+                ? "On track"
+                : tone === "watch"
+                  ? "Watch"
+                  : "Behind";
+
+            return `
+              <tr>
+                <td><strong>${area}</strong></td>
+                <td>${formatNumber(expected)}</td>
+                <td>${formatNumber(actual)}</td>
+                <td>
+                  <div class="progress" aria-label="${rate}% efficiency">
+                    <span style="width: ${Math.min(rate, 120)}%"></span>
+                  </div>
+                </td>
+                <td class="status-text ${tone}">${label} (${rate}%)</td>
+              </tr>
+            `;
+          })
+          .join("");
+      };
+
+      const recalculate = () => {
+        const inputs = getInputs();
+        const expected = inputs.expectedRate * inputs.staffCount * inputs.hoursElapsed;
+        const actual = inputs.actualUnits;
+        const variance = actual - expected;
+        const productivity = expected > 0 ? (actual / expected) * 100 : 0;
+        const perStaff = actual / inputs.staffCount;
+        const pace = actual / inputs.hoursElapsed;
+        const projected = pace * inputs.shiftLength;
+        const requiredPace = inputs.expectedRate * inputs.staffCount;
+        const maxBar = Math.max(expected, actual, projected, 1);
+        const status = classify(productivity);
+
+        elements.productivityRate.textContent = `${Math.round(productivity)}%`;
+        elements.productivityNote.textContent =
+          productivity >= 100 ? "Actual is ahead of target" : "Actual vs expected so far";
+        elements.variance.textContent = `${variance >= 0 ? "+" : ""}${formatNumber(variance)}`;
+        elements.perStaff.textContent = formatNumber(perStaff);
+        elements.projected.textContent = formatNumber(projected);
+        elements.departmentBadge.textContent = inputs.department;
+        elements.expectedValue.textContent = `${formatNumber(expected)} units`;
+        elements.actualValue.textContent = `${formatNumber(actual)} units`;
+        elements.projectedValue.textContent = `${formatNumber(projected)} units`;
+        elements.expectedBar.style.width = `${Math.max((expected / maxBar) * 100, 4)}%`;
+        elements.actualBar.style.width = `${Math.max((actual / maxBar) * 100, 4)}%`;
+        elements.projectedBar.style.width = `${Math.max((projected / maxBar) * 100, 4)}%`;
+        elements.formulaText.textContent = `${inputs.expectedRate} x ${inputs.staffCount} x ${inputs.hoursElapsed}`;
+        elements.paceText.textContent = `${formatNumber(pace)}/hr`;
+        elements.requiredText.textContent = `${formatNumber(requiredPace)}/hr`;
+        elements.efficiencyCopy.textContent = status.copy;
+        elements.efficiencyBadge.textContent = status.label;
+        elements.efficiencyBadge.className = `badge ${
+          status.tone === "watch" ? "warning" : status.tone === "risk" ? "danger" : ""
+        }`;
+        elements.recommendation.textContent = status.recommendation;
+
+        buildRows(expected, actual);
+      };
+
+      const reset = () => {
+        Object.entries(defaults).forEach(([key, value]) => {
+          elements[key].value = value;
+        });
+        recalculate();
+      };
+
+      elements.applyBtn.addEventListener("click", recalculate);
+      elements.resetBtn.addEventListener("click", reset);
+      [
+        elements.department,
+        elements.expectedRate,
+        elements.actualUnits,
+        elements.staffCount,
+        elements.hoursElapsed,
+        elements.shiftLength,
+      ].forEach((field) => field.addEventListener("input", recalculate));
+
+      elements.todayLabel.textContent = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }).format(new Date());
+
+      recalculate();
+    </script>
+  </body>
+</html>
